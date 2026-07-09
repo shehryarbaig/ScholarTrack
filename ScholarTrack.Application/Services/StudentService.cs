@@ -1,0 +1,50 @@
+using ScholarTrack.Application.DTOs.Students;
+using ScholarTrack.Application.Interfaces;
+using ScholarTrack.Domain.Entities;
+using ScholarTrack.Domain.Exceptions;
+
+namespace ScholarTrack.Application.Services;
+
+public class StudentService : IStudentService
+{
+    private readonly IStudentRepository _studentRepository;
+    private readonly ITenantService _tenantService;
+
+    public StudentService(IStudentRepository studentRepository, ITenantService tenantService)
+    {
+        _studentRepository = studentRepository;
+        _tenantService = tenantService;
+    }
+
+    public async Task<StudentResponse> RegisterStudentAsync(CreateStudentRequest request, CancellationToken cancellationToken)
+    {
+        var rollNumberTaken = await _studentRepository.ExistsByRollNumberAsync(request.RollNumber, cancellationToken);
+        if (rollNumberTaken)
+        {
+            throw new DuplicateRollNumberException(request.RollNumber);
+        }
+
+        var student = new Student
+        {
+            Id = Guid.NewGuid(),
+            SchoolId = _tenantService.SchoolId,
+            FirstName = request.FirstName,
+            LastName = request.LastName,
+            RollNumber = request.RollNumber,
+            GradeLevel = request.GradeLevel
+        };
+
+        await _studentRepository.AddAsync(student, cancellationToken);
+
+        return ToResponse(student);
+    }
+
+    public async Task<IReadOnlyList<StudentResponse>> GetAllStudentsAsync(CancellationToken cancellationToken)
+    {
+        var students = await _studentRepository.GetAllAsync(cancellationToken);
+        return students.Select(ToResponse).ToList();
+    }
+
+    private static StudentResponse ToResponse(Student student) =>
+        new(student.Id, student.FirstName, student.LastName, student.RollNumber, student.GradeLevel);
+}
