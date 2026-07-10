@@ -1,6 +1,157 @@
 @ScholarTrack.Api_HostAddress = http://localhost:5214
+@schoolA = 11111111-1111-1111-1111-111111111111
+@schoolB = 22222222-2222-2222-2222-222222222222
 
-GET {{ScholarTrack.Api_HostAddress}}/weatherforecast/
+### Login as Admin (copy the "token" value into @adminToken below)
+POST {{ScholarTrack.Api_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Admin@123"
+}
+
+### Login as Teacher (copy the "token" value into @teacherToken below)
+POST {{ScholarTrack.Api_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "teacher",
+  "password": "Teacher@123"
+}
+
+@adminToken = PASTE_ADMIN_TOKEN_HERE
+@teacherToken = PASTE_TEACHER_TOKEN_HERE
+
+### Register a student under School A (Admin only)
+POST {{ScholarTrack.Api_HostAddress}}/api/v1/students
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-School-Id: {{schoolA}}
+
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "rollNumber": "STU-2026-0001",
+  "gradeLevel": "10th Grade"
+}
+
+### Register a student under School B with the SAME roll number (expect 201, not 409 - per-tenant uniqueness)
+POST {{ScholarTrack.Api_HostAddress}}/api/v1/students
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-School-Id: {{schoolB}}
+
+{
+  "firstName": "Jane",
+  "lastName": "Smith",
+  "rollNumber": "STU-2026-0001",
+  "gradeLevel": "10th Grade"
+}
+
+### List students as School A (should NOT include School B's student)
+GET {{ScholarTrack.Api_HostAddress}}/api/v1/students
 Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-School-Id: {{schoolA}}
 
-###
+### List students as School B (should NOT include School A's student)
+GET {{ScholarTrack.Api_HostAddress}}/api/v1/students
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-School-Id: {{schoolB}}
+
+### Missing X-School-Id header on a protected route (expect 400)
+GET {{ScholarTrack.Api_HostAddress}}/api/v1/students
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+
+### Malformed X-School-Id header (expect 400)
+GET {{ScholarTrack.Api_HostAddress}}/api/v1/students
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-School-Id: not-a-guid
+
+### Teacher tries to register a student (expect 403 Forbidden)
+POST {{ScholarTrack.Api_HostAddress}}/api/v1/students
+Content-Type: application/json
+Authorization: Bearer {{teacherToken}}
+X-School-Id: {{schoolA}}
+
+{
+  "firstName": "Should",
+  "lastName": "Fail",
+  "rollNumber": "STU-2026-0999",
+  "gradeLevel": "10th Grade"
+}
+
+### Mark attendance under School A (replace studentId with School A's student id from above)
+POST {{ScholarTrack.Api_HostAddress}}/api/v1/attendance/mark
+Content-Type: application/json
+Authorization: Bearer {{teacherToken}}
+X-School-Id: {{schoolA}}
+
+{
+  "studentId": "00000000-0000-0000-0000-000000000000",
+  "date": "2026-07-08",
+  "status": 0,
+  "remarks": null
+}
+
+### Mark the same attendance again under School A (expect 409 Conflict)
+POST {{ScholarTrack.Api_HostAddress}}/api/v1/attendance/mark
+Content-Type: application/json
+Authorization: Bearer {{teacherToken}}
+X-School-Id: {{schoolA}}
+
+{
+  "studentId": "00000000-0000-0000-0000-000000000000",
+  "date": "2026-07-08",
+  "status": 1,
+  "remarks": null
+}
+
+### School B tries to mark attendance for School A's student id (expect 404 - invisible cross-tenant, not a permission error)
+POST {{ScholarTrack.Api_HostAddress}}/api/v1/attendance/mark
+Content-Type: application/json
+Authorization: Bearer {{teacherToken}}
+X-School-Id: {{schoolB}}
+
+{
+  "studentId": "00000000-0000-0000-0000-000000000000",
+  "date": "2026-07-08",
+  "status": 0,
+  "remarks": null
+}
+
+### Update an attendance record under School A (replace {id} with a real one)
+PUT {{ScholarTrack.Api_HostAddress}}/api/v1/attendance/00000000-0000-0000-0000-000000000000
+Content-Type: application/json
+Authorization: Bearer {{teacherToken}}
+X-School-Id: {{schoolA}}
+
+{
+  "status": 3,
+  "remarks": "Doctor note provided"
+}
+
+### Get a student's attendance history (School A)
+GET {{ScholarTrack.Api_HostAddress}}/api/v1/attendance/student/00000000-0000-0000-0000-000000000000?startDate=2026-01-01&endDate=2026-12-31
+Accept: application/json
+Authorization: Bearer {{teacherToken}}
+X-School-Id: {{schoolA}}
+
+### Get daily attendance summary (School A)
+GET {{ScholarTrack.Api_HostAddress}}/api/v1/attendance/daily-summary?date=2026-07-08
+Accept: application/json
+Authorization: Bearer {{teacherToken}}
+X-School-Id: {{schoolA}}
+
+### Notify guardians of absent students (TPL demo - concurrent third-party calls, mocked)
+POST {{ScholarTrack.Api_HostAddress}}/api/v1/attendance/notify-absentees?date=2026-07-08
+Authorization: Bearer {{teacherToken}}
+X-School-Id: {{schoolA}}
+
+### No token at all (expect 401 Unauthorized)
+GET {{ScholarTrack.Api_HostAddress}}/api/v1/students
+Accept: application/json

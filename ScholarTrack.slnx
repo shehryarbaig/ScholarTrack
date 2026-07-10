@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="ScholarTrack.Api/ScholarTrack.Api.csproj" />
+  <Project Path="ScholarTrack.Application/ScholarTrack.Application.csproj" />
+  <Project Path="ScholarTrack.Domain/ScholarTrack.Domain.csproj" />
+  <Project Path="ScholarTrack.Infrastructure/ScholarTrack.Infrastructure.csproj" />
+  <Project Path="ScholarTrack.Tests/ScholarTrack.Tests.csproj" />
+</Solution>
