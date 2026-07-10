@@ -1,3 +1,4 @@
+using ScholarTrack.Application.DTOs.Attendance;
 using ScholarTrack.Application.Interfaces.Services;
 
 namespace ScholarTrack.Infrastructure.Notifications;
@@ -9,7 +10,7 @@ namespace ScholarTrack.Infrastructure.Notifications;
 // be swapped in via DI with no change to AttendanceService.
 public class MockGuardianNotificationService : IGuardianNotificationService
 {
-    public async Task<bool> NotifyAbsenceAsync(Guid studentId, string studentName, DateOnly date, CancellationToken cancellationToken)
+    public async Task<bool> NotifyAbsenceAsync(GuardianNotificationRequest request, CancellationToken cancellationToken)
     {
         await Task.Delay(Random.Shared.Next(200, 800), cancellationToken);
 

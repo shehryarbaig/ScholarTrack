@@ -126,7 +126,8 @@ public class AttendanceService : IAttendanceService
                 string? errorMessage = null;
                 try
                 {
-                    success = await _guardianNotificationService.NotifyAbsenceAsync(record.StudentId, studentName, date, ct);
+                    success = await _guardianNotificationService.NotifyAbsenceAsync(
+                        new GuardianNotificationRequest(record.StudentId, studentName, date), ct);
                     if (!success)
                     {
                         errorMessage = "Notification provider reported failure.";

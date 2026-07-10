@@ -219,7 +219,7 @@ public class AttendanceServiceTests
         Assert.Equal(0, result.TotalAbsent);
         Assert.Empty(result.Results);
         _guardianNotificationService.Verify(
-            n => n.NotifyAbsenceAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()),
+            n => n.NotifyAbsenceAsync(It.IsAny<GuardianNotificationRequest>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -241,9 +241,11 @@ public class AttendanceServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Student> { studentA, studentB });
 
-        _guardianNotificationService.Setup(n => n.NotifyAbsenceAsync(studentA.Id, "A One", date, It.IsAny<CancellationToken>()))
+        _guardianNotificationService.Setup(n => n.NotifyAbsenceAsync(
+                new GuardianNotificationRequest(studentA.Id, "A One", date), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
-        _guardianNotificationService.Setup(n => n.NotifyAbsenceAsync(studentB.Id, "B Two", date, It.IsAny<CancellationToken>()))
+        _guardianNotificationService.Setup(n => n.NotifyAbsenceAsync(
+                new GuardianNotificationRequest(studentB.Id, "B Two", date), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
         var result = await _sut.NotifyAbsenteesAsync(date, CancellationToken.None);
