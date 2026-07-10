@@ -1,3 +1,4 @@
+using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Application.DTOs.Students;
 
 namespace ScholarTrack.Application.Interfaces;
@@ -6,5 +7,5 @@ public interface IStudentService
 {
     Task<StudentResponse> RegisterStudentAsync(CreateStudentRequest request, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<StudentResponse>> GetAllStudentsAsync(CancellationToken cancellationToken);
+    Task<PagedResponse<StudentResponse>> GetAllStudentsAsync(PagedRequest request, CancellationToken cancellationToken);
 }

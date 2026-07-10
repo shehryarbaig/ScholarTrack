@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Application.DTOs.Students;
 using ScholarTrack.Application.Interfaces;
 
@@ -27,9 +28,9 @@ public class StudentsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll([FromQuery] PagedRequest request, CancellationToken cancellationToken)
     {
-        var students = await _studentService.GetAllStudentsAsync(cancellationToken);
+        var students = await _studentService.GetAllStudentsAsync(request, cancellationToken);
         return Ok(students);
     }
 }

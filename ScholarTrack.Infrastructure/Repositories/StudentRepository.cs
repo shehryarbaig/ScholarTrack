@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Application.Interfaces;
 using ScholarTrack.Domain.Entities;
 using ScholarTrack.Infrastructure.Data;
@@ -29,11 +30,12 @@ public class StudentRepository : IStudentRepository
         return _context.Students.AnyAsync(s => s.RollNumber == rollNumber, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Student>> GetAllAsync(CancellationToken cancellationToken)
+    public Task<PagedResponse<Student>> GetAllAsync(PagedRequest request, CancellationToken cancellationToken)
     {
-        return await _context.Students
+        return _context.Students
             .AsNoTracking()
-            .ToListAsync(cancellationToken);
+            .OrderBy(s => s.RollNumber)
+            .ToPagedResponseAsync(request, cancellationToken);
     }
 
     public async Task<IReadOnlyList<Student>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)

@@ -1,4 +1,5 @@
 using Moq;
+using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Application.DTOs.Students;
 using ScholarTrack.Application.Interfaces;
 using ScholarTrack.Application.Services;
@@ -60,22 +61,25 @@ public class StudentServiceTests
             new() { Id = Guid.NewGuid(), SchoolId = SchoolId, FirstName = "A", LastName = "B", RollNumber = "STU-2026-0001", GradeLevel = "10th Grade" },
             new() { Id = Guid.NewGuid(), SchoolId = SchoolId, FirstName = "C", LastName = "D", RollNumber = "STU-2026-0002", GradeLevel = "11th Grade" }
         };
-        _studentRepository.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(students);
+        _studentRepository.Setup(r => r.GetAllAsync(It.IsAny<PagedRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PagedResponse<Student>(students, PageNumber: 1, PageSize: 20, TotalCount: 2));
 
-        var result = await _sut.GetAllStudentsAsync(CancellationToken.None);
+        var result = await _sut.GetAllStudentsAsync(new PagedRequest(), CancellationToken.None);
 
-        Assert.Equal(2, result.Count);
-        Assert.Contains(result, s => s.RollNumber == "STU-2026-0001");
-        Assert.Contains(result, s => s.RollNumber == "STU-2026-0002");
+        Assert.Equal(2, result.Items.Count);
+        Assert.Equal(2, result.TotalCount);
+        Assert.Contains(result.Items, s => s.RollNumber == "STU-2026-0001");
+        Assert.Contains(result.Items, s => s.RollNumber == "STU-2026-0002");
     }
 
     [Fact]
     public async Task GetAllStudentsAsync_WhenNoStudents_ReturnsEmptyList()
     {
-        _studentRepository.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new List<Student>());
+        _studentRepository.Setup(r => r.GetAllAsync(It.IsAny<PagedRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PagedResponse<Student>(new List<Student>(), PageNumber: 1, PageSize: 20, TotalCount: 0));
 
-        var result = await _sut.GetAllStudentsAsync(CancellationToken.None);
+        var result = await _sut.GetAllStudentsAsync(new PagedRequest(), CancellationToken.None);
 
-        Assert.Empty(result);
+        Assert.Empty(result.Items);
     }
 }

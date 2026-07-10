@@ -1,3 +1,4 @@
+using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Application.DTOs.Students;
 using ScholarTrack.Application.Interfaces;
 using ScholarTrack.Domain.Entities;
@@ -39,10 +40,11 @@ public class StudentService : IStudentService
         return ToResponse(student);
     }
 
-    public async Task<IReadOnlyList<StudentResponse>> GetAllStudentsAsync(CancellationToken cancellationToken)
+    public async Task<PagedResponse<StudentResponse>> GetAllStudentsAsync(PagedRequest request, CancellationToken cancellationToken)
     {
-        var students = await _studentRepository.GetAllAsync(cancellationToken);
-        return students.Select(ToResponse).ToList();
+        var students = await _studentRepository.GetAllAsync(request, cancellationToken);
+        return new PagedResponse<StudentResponse>(
+            students.Items.Select(ToResponse).ToList(), students.PageNumber, students.PageSize, students.TotalCount);
     }
 
     private static StudentResponse ToResponse(Student student) =>

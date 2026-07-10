@@ -1,3 +1,4 @@
+using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Domain.Entities;
 
 namespace ScholarTrack.Application.Interfaces;
@@ -10,7 +11,7 @@ public interface IStudentRepository
 
     Task<bool> ExistsByRollNumberAsync(string rollNumber, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Student>> GetAllAsync(CancellationToken cancellationToken);
+    Task<PagedResponse<Student>> GetAllAsync(PagedRequest request, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Student>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
