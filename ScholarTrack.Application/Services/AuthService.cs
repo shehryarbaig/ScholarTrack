@@ -1,5 +1,5 @@
 using ScholarTrack.Application.DTOs.Auth;
-using ScholarTrack.Application.Interfaces;
+using ScholarTrack.Application.Interfaces.Services;
 using ScholarTrack.Domain.Exceptions;
 
 namespace ScholarTrack.Application.Services;

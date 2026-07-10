@@ -1,4 +1,4 @@
-namespace ScholarTrack.Application.Interfaces;
+namespace ScholarTrack.Application.Interfaces.Services;
 
 public interface ITenantService
 {

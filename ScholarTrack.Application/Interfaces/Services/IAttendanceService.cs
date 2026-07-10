@@ -1,6 +1,6 @@
 using ScholarTrack.Application.DTOs.Attendance;
 
-namespace ScholarTrack.Application.Interfaces;
+namespace ScholarTrack.Application.Interfaces.Services;
 
 public interface IAttendanceService
 {

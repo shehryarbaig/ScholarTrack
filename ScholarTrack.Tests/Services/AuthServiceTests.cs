@@ -1,6 +1,6 @@
 using Moq;
 using ScholarTrack.Application.DTOs.Auth;
-using ScholarTrack.Application.Interfaces;
+using ScholarTrack.Application.Interfaces.Services;
 using ScholarTrack.Application.Services;
 using ScholarTrack.Domain.Exceptions;
 

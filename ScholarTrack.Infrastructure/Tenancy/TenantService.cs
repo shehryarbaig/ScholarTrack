@@ -1,4 +1,4 @@
-using ScholarTrack.Application.Interfaces;
+using ScholarTrack.Application.Interfaces.Services;
 
 namespace ScholarTrack.Infrastructure.Tenancy;
 

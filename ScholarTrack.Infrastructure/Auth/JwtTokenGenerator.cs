@@ -4,7 +4,7 @@ using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using ScholarTrack.Application.Configuration;
-using ScholarTrack.Application.Interfaces;
+using ScholarTrack.Application.Interfaces.Services;
 
 namespace ScholarTrack.Infrastructure.Auth;
 

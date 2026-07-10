@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using ScholarTrack.Application.Interfaces;
+using ScholarTrack.Application.Interfaces.Services;
 using ScholarTrack.Domain.Entities;
 
 namespace ScholarTrack.Infrastructure.Data;

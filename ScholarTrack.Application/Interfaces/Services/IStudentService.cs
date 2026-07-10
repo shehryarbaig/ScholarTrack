@@ -1,7 +1,7 @@
 using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Application.DTOs.Students;
 
-namespace ScholarTrack.Application.Interfaces;
+namespace ScholarTrack.Application.Interfaces.Services;
 
 public interface IStudentService
 {

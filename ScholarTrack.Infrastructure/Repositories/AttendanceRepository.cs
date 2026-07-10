@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using ScholarTrack.Application.Interfaces;
+using ScholarTrack.Application.Interfaces.Repositories;
 using ScholarTrack.Domain.Entities;
 using ScholarTrack.Infrastructure.Data;
 

@@ -1,6 +1,6 @@
 using ScholarTrack.Application.DTOs.Auth;
 
-namespace ScholarTrack.Application.Interfaces;
+namespace ScholarTrack.Application.Interfaces.Services;
 
 public interface IAuthService
 {

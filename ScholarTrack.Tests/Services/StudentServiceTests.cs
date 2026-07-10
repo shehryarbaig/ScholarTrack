@@ -1,7 +1,8 @@
 using Moq;
 using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Application.DTOs.Students;
-using ScholarTrack.Application.Interfaces;
+using ScholarTrack.Application.Interfaces.Repositories;
+using ScholarTrack.Application.Interfaces.Services;
 using ScholarTrack.Application.Services;
 using ScholarTrack.Domain.Entities;
 using ScholarTrack.Domain.Exceptions;

@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
-using ScholarTrack.Application.Interfaces;
+using ScholarTrack.Application.Interfaces.Services;
 using ScholarTrack.Domain.Exceptions;
 
 namespace ScholarTrack.Api.Middleware;

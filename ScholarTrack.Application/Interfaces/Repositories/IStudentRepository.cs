@@ -1,7 +1,7 @@
 using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Domain.Entities;
 
-namespace ScholarTrack.Application.Interfaces;
+namespace ScholarTrack.Application.Interfaces.Repositories;
 
 public interface IStudentRepository
 {
