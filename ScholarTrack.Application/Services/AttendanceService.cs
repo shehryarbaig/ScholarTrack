@@ -31,11 +31,7 @@ public class AttendanceService : IAttendanceService
 
     public async Task<AttendanceRecordResponse> MarkAttendanceAsync(MarkAttendanceRequest request, CancellationToken cancellationToken)
     {
-        var student = await _studentRepository.GetByIdAsync(request.StudentId, cancellationToken);
-        if (student is null)
-        {
-            throw new RecordNotFoundException(nameof(Student), request.StudentId);
-        }
+        await GetStudentOrThrowAsync(request.StudentId, cancellationToken);
 
         var existingRecord = await _attendanceRepository.GetByStudentAndDateAsync(request.StudentId, request.Date, cancellationToken);
         if (existingRecord is not null)
@@ -77,11 +73,7 @@ public class AttendanceService : IAttendanceService
     public async Task<IReadOnlyList<AttendanceRecordResponse>> GetStudentAttendanceHistoryAsync(
         Guid studentId, DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken)
     {
-        var student = await _studentRepository.GetByIdAsync(studentId, cancellationToken);
-        if (student is null)
-        {
-            throw new RecordNotFoundException(nameof(Student), studentId);
-        }
+        await GetStudentOrThrowAsync(studentId, cancellationToken);
 
         var records = await _attendanceRepository.GetByStudentAndDateRangeAsync(studentId, startDate, endDate, cancellationToken);
         return records.Select(ToResponse).ToList();
@@ -158,6 +150,17 @@ public class AttendanceService : IAttendanceService
             NotifiedSuccessfully: successCount,
             Failed: resultList.Count - successCount,
             Results: resultList);
+    }
+
+    private async Task<Student> GetStudentOrThrowAsync(Guid studentId, CancellationToken cancellationToken)
+    {
+        var student = await _studentRepository.GetByIdAsync(studentId, cancellationToken);
+        if (student is null)
+        {
+            throw new RecordNotFoundException(nameof(Student), studentId);
+        }
+
+        return student;
     }
 
     private static AttendanceRecordResponse ToResponse(AttendanceRecord record) =>
