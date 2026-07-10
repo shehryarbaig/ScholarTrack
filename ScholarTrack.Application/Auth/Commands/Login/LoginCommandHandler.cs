@@ -1,11 +1,12 @@
 using CSharpFunctionalExtensions;
+using MediatR;
 using ScholarTrack.Application.DTOs.Auth;
 using ScholarTrack.Application.Interfaces.Services;
 using ScholarTrack.Domain.Errors;
 
-namespace ScholarTrack.Application.Services;
+namespace ScholarTrack.Application.Auth.Commands.Login;
 
-public class AuthService : IAuthService
+public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginResponse, DomainError>>
 {
     // Mock user store: the assignment asks for a "mock login endpoint," not real user
     // management. A production system would replace this with a Users table and a real
@@ -19,13 +20,14 @@ public class AuthService : IAuthService
 
     private readonly ITokenService _tokenService;
 
-    public AuthService(ITokenService tokenService)
+    public LoginCommandHandler(ITokenService tokenService)
     {
         _tokenService = tokenService;
     }
 
-    public Task<Result<LoginResponse, DomainError>> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    public Task<Result<LoginResponse, DomainError>> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
+        var request = command.Request;
         var user = Array.Find(MockUsers, u => u.Username == request.Username);
 
         var result = Result.Success<LoginRequest, DomainError>(request)

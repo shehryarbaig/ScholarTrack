@@ -1,9 +1,10 @@
 using Asp.Versioning;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ScholarTrack.Api.Extensions;
+using ScholarTrack.Application.Auth.Commands.Login;
 using ScholarTrack.Application.DTOs.Auth;
-using ScholarTrack.Application.Interfaces.Services;
 
 namespace ScholarTrack.Api.Controllers;
 
@@ -13,17 +14,17 @@ namespace ScholarTrack.Api.Controllers;
 [AllowAnonymous]
 public class AuthController : ControllerBase
 {
-    private readonly IAuthService _authService;
+    private readonly IMediator _mediator;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IMediator mediator)
     {
-        _authService = authService;
+        _mediator = mediator;
     }
 
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken cancellationToken)
     {
-        var result = await _authService.LoginAsync(request, cancellationToken);
+        var result = await _mediator.Send(new LoginCommand(request), cancellationToken);
         return result.ToActionResult(HttpContext);
     }
 }

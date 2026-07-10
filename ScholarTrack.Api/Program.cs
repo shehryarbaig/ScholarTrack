@@ -13,7 +13,6 @@ using ScholarTrack.Api.Middleware;
 using ScholarTrack.Application.Configuration;
 using ScholarTrack.Application.Interfaces.Repositories;
 using ScholarTrack.Application.Interfaces.Services;
-using ScholarTrack.Application.Services;
 using ScholarTrack.Application.Validators;
 using ScholarTrack.Infrastructure.Auth;
 using ScholarTrack.Infrastructure.Data;
@@ -48,6 +47,9 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Le
 
 builder.Services.AddValidatorsFromAssemblyContaining<CreateStudentRequestValidator>();
 
+builder.Services.AddMediatR(cfg =>
+    cfg.RegisterServicesFromAssembly(typeof(CreateStudentRequestValidator).Assembly));
+
 builder.Services.AddApiVersioning(options =>
 {
     options.DefaultApiVersion = new ApiVersion(1, 0);
@@ -69,10 +71,7 @@ builder.Services.AddDbContext<ScholarTrackDbContext>(options =>
 
 builder.Services.AddScoped<IStudentRepository, StudentRepository>();
 builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
-builder.Services.AddScoped<IStudentService, StudentService>();
-builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddSingleton<ITokenService, JwtTokenGenerator>();
-builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITenantService, TenantService>();
 builder.Services.AddSingleton<IGuardianNotificationService, MockGuardianNotificationService>();
 

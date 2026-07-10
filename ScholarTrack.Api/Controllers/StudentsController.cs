@@ -1,10 +1,12 @@
 using Asp.Versioning;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ScholarTrack.Api.Extensions;
 using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Application.DTOs.Students;
-using ScholarTrack.Application.Interfaces.Services;
+using ScholarTrack.Application.Students.Commands.RegisterStudent;
+using ScholarTrack.Application.Students.Queries.GetAllStudents;
 
 namespace ScholarTrack.Api.Controllers;
 
@@ -14,24 +16,24 @@ namespace ScholarTrack.Api.Controllers;
 [Authorize(Roles = "Admin")]
 public class StudentsController : ControllerBase
 {
-    private readonly IStudentService _studentService;
+    private readonly IMediator _mediator;
 
-    public StudentsController(IStudentService studentService)
+    public StudentsController(IMediator mediator)
     {
-        _studentService = studentService;
+        _mediator = mediator;
     }
 
     [HttpPost]
     public async Task<IActionResult> Register(CreateStudentRequest request, CancellationToken cancellationToken)
     {
-        var result = await _studentService.RegisterStudentAsync(request, cancellationToken);
+        var result = await _mediator.Send(new RegisterStudentCommand(request), cancellationToken);
         return result.ToActionResult(HttpContext, student => CreatedAtAction(nameof(GetAll), student));
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] PagedRequest request, CancellationToken cancellationToken)
     {
-        var students = await _studentService.GetAllStudentsAsync(request, cancellationToken);
+        var students = await _mediator.Send(new GetAllStudentsQuery(request), cancellationToken);
         return Ok(students);
     }
 }
