@@ -45,7 +45,7 @@ public class AttendanceRepository : IAttendanceRepository
 
     public async Task AddAsync(AttendanceRecord record, CancellationToken cancellationToken)
     {
-        await _context.AttendanceRecords.AddAsync(record, cancellationToken);
+        _context.AttendanceRecords.Add(record);
         await _context.SaveChangesAsync(cancellationToken);
     }
 

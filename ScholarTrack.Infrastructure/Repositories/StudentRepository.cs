@@ -48,7 +48,7 @@ public class StudentRepository : IStudentRepository
 
     public async Task AddAsync(Student student, CancellationToken cancellationToken)
     {
-        await _context.Students.AddAsync(student, cancellationToken);
+        _context.Students.Add(student);
         await _context.SaveChangesAsync(cancellationToken);
     }
 }
