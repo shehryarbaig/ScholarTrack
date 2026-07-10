@@ -1,10 +1,11 @@
 using System.Collections.Concurrent;
+using CSharpFunctionalExtensions;
 using ScholarTrack.Application.DTOs.Attendance;
 using ScholarTrack.Application.Interfaces.Repositories;
 using ScholarTrack.Application.Interfaces.Services;
 using ScholarTrack.Domain.Entities;
 using ScholarTrack.Domain.Enums;
-using ScholarTrack.Domain.Exceptions;
+using ScholarTrack.Domain.Errors;
 
 namespace ScholarTrack.Application.Services;
 
@@ -29,54 +30,41 @@ public class AttendanceService : IAttendanceService
         _guardianNotificationService = guardianNotificationService;
     }
 
-    public async Task<AttendanceRecordResponse> MarkAttendanceAsync(MarkAttendanceRequest request, CancellationToken cancellationToken)
+    public async Task<Result<AttendanceRecordResponse, DomainError>> MarkAttendanceAsync(MarkAttendanceRequest request, CancellationToken cancellationToken)
     {
-        await GetStudentOrThrowAsync(request.StudentId, cancellationToken);
-
-        var existingRecord = await _attendanceRepository.GetByStudentAndDateAsync(request.StudentId, request.Date, cancellationToken);
-        if (existingRecord is not null)
-        {
-            throw new DuplicateAttendanceException(request.StudentId, request.Date);
-        }
-
-        var record = new AttendanceRecord
-        {
-            Id = Guid.NewGuid(),
-            SchoolId = _tenantService.SchoolId,
-            StudentId = request.StudentId,
-            Date = request.Date,
-            Status = request.Status,
-            Remarks = request.Remarks
-        };
-
-        await _attendanceRepository.AddAsync(record, cancellationToken);
-
-        return ToResponse(record);
+        return await Result.Success<MarkAttendanceRequest, DomainError>(request)
+            .Ensure(async req => await _studentRepository.GetByIdAsync(req.StudentId, cancellationToken) is not null,
+                DomainErrors.Attendance.StudentNotFound(request.StudentId))
+            .Ensure(async req => await _attendanceRepository.GetByStudentAndDateAsync(req.StudentId, req.Date, cancellationToken) is null,
+                DomainErrors.Attendance.DuplicateRecord(request.StudentId, request.Date))
+            .Map(req => CreateAttendanceRecordEntity(req))
+            .Tap(async record => await _attendanceRepository.AddAsync(record, cancellationToken))
+            .Map(record => ToResponse(record));
     }
 
-    public async Task<AttendanceRecordResponse> UpdateAttendanceAsync(Guid id, UpdateAttendanceRequest request, CancellationToken cancellationToken)
+    public async Task<Result<AttendanceRecordResponse, DomainError>> UpdateAttendanceAsync(Guid id, UpdateAttendanceRequest request, CancellationToken cancellationToken)
     {
-        var record = await _attendanceRepository.GetByIdAsync(id, cancellationToken);
-        if (record is null)
-        {
-            throw new RecordNotFoundException(nameof(AttendanceRecord), id);
-        }
-
-        record.Status = request.Status;
-        record.Remarks = request.Remarks;
-
-        await _attendanceRepository.UpdateAsync(record, cancellationToken);
-
-        return ToResponse(record);
+        return await Result.Success<Guid, DomainError>(id)
+            .Bind(async recordId => await _attendanceRepository.GetByIdAsync(recordId, cancellationToken) is { } record
+                ? Result.Success<AttendanceRecord, DomainError>(record)
+                : Result.Failure<AttendanceRecord, DomainError>(DomainErrors.Attendance.RecordNotFound(recordId)))
+            .Tap(r =>
+            {
+                r.Status = request.Status;
+                r.Remarks = request.Remarks;
+            })
+            .Tap(async r => await _attendanceRepository.UpdateAsync(r, cancellationToken))
+            .Map(r => ToResponse(r));
     }
 
-    public async Task<IReadOnlyList<AttendanceRecordResponse>> GetStudentAttendanceHistoryAsync(
+    public async Task<Result<IReadOnlyList<AttendanceRecordResponse>, DomainError>> GetStudentAttendanceHistoryAsync(
         Guid studentId, DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken)
     {
-        await GetStudentOrThrowAsync(studentId, cancellationToken);
-
-        var records = await _attendanceRepository.GetByStudentAndDateRangeAsync(studentId, startDate, endDate, cancellationToken);
-        return records.Select(ToResponse).ToList();
+        return await Result.Success<Guid, DomainError>(studentId)
+            .Ensure(async id => await _studentRepository.GetByIdAsync(id, cancellationToken) is not null,
+                DomainErrors.Attendance.StudentNotFound(studentId))
+            .Map(async id => (IReadOnlyList<AttendanceRecordResponse>)(await _attendanceRepository
+                .GetByStudentAndDateRangeAsync(id, startDate, endDate, cancellationToken)).Select(ToResponse).ToList());
     }
 
     public async Task<DailyAttendanceSummaryResponse> GetDailySummaryAsync(DateOnly date, CancellationToken cancellationToken)
@@ -153,16 +141,15 @@ public class AttendanceService : IAttendanceService
             Results: resultList);
     }
 
-    private async Task<Student> GetStudentOrThrowAsync(Guid studentId, CancellationToken cancellationToken)
+    private AttendanceRecord CreateAttendanceRecordEntity(MarkAttendanceRequest request) => new()
     {
-        var student = await _studentRepository.GetByIdAsync(studentId, cancellationToken);
-        if (student is null)
-        {
-            throw new RecordNotFoundException(nameof(Student), studentId);
-        }
-
-        return student;
-    }
+        Id = Guid.NewGuid(),
+        SchoolId = _tenantService.SchoolId,
+        StudentId = request.StudentId,
+        Date = request.Date,
+        Status = request.Status,
+        Remarks = request.Remarks
+    };
 
     private static AttendanceRecordResponse ToResponse(AttendanceRecord record) =>
         new(record.Id, record.StudentId, record.Date, record.Status, record.Remarks);

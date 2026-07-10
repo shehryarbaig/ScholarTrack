@@ -17,10 +17,6 @@ public class GlobalExceptionHandler : IExceptionHandler
     {
         var (statusCode, title) = exception switch
         {
-            DuplicateAttendanceException => (StatusCodes.Status409Conflict, "Duplicate attendance record"),
-            DuplicateRollNumberException => (StatusCodes.Status409Conflict, "Duplicate roll number"),
-            RecordNotFoundException => (StatusCodes.Status404NotFound, "Record not found"),
-            InvalidCredentialsException => (StatusCodes.Status401Unauthorized, "Invalid credentials"),
             InvalidTenantHeaderException => (StatusCodes.Status400BadRequest, "Invalid tenant header"),
             _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred")
         };

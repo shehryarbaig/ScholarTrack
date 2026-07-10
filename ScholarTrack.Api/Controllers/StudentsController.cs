@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ScholarTrack.Api.Extensions;
 using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Application.DTOs.Students;
 using ScholarTrack.Application.Interfaces.Services;
@@ -23,8 +24,8 @@ public class StudentsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Register(CreateStudentRequest request, CancellationToken cancellationToken)
     {
-        var student = await _studentService.RegisterStudentAsync(request, cancellationToken);
-        return CreatedAtAction(nameof(GetAll), student);
+        var result = await _studentService.RegisterStudentAsync(request, cancellationToken);
+        return result.ToActionResult(HttpContext, student => CreatedAtAction(nameof(GetAll), student));
     }
 
     [HttpGet]

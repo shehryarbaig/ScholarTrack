@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ScholarTrack.Api.Extensions;
 using ScholarTrack.Application.DTOs.Attendance;
 using ScholarTrack.Application.Interfaces.Services;
 
@@ -22,23 +23,23 @@ public class AttendanceController : ControllerBase
     [HttpPost("mark")]
     public async Task<IActionResult> Mark(MarkAttendanceRequest request, CancellationToken cancellationToken)
     {
-        var record = await _attendanceService.MarkAttendanceAsync(request, cancellationToken);
-        return CreatedAtAction(nameof(Update), new { id = record.Id }, record);
+        var result = await _attendanceService.MarkAttendanceAsync(request, cancellationToken);
+        return result.ToActionResult(HttpContext, record => CreatedAtAction(nameof(Update), new { id = record.Id }, record));
     }
 
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, UpdateAttendanceRequest request, CancellationToken cancellationToken)
     {
-        var record = await _attendanceService.UpdateAttendanceAsync(id, request, cancellationToken);
-        return Ok(record);
+        var result = await _attendanceService.UpdateAttendanceAsync(id, request, cancellationToken);
+        return result.ToActionResult(HttpContext);
     }
 
     [HttpGet("student/{studentId:guid}")]
     public async Task<IActionResult> GetHistory(
         Guid studentId, [FromQuery] DateOnly startDate, [FromQuery] DateOnly endDate, CancellationToken cancellationToken)
     {
-        var records = await _attendanceService.GetStudentAttendanceHistoryAsync(studentId, startDate, endDate, cancellationToken);
-        return Ok(records);
+        var result = await _attendanceService.GetStudentAttendanceHistoryAsync(studentId, startDate, endDate, cancellationToken);
+        return result.ToActionResult(HttpContext);
     }
 
     [HttpGet("daily-summary")]

@@ -5,7 +5,7 @@ using ScholarTrack.Application.Interfaces.Repositories;
 using ScholarTrack.Application.Interfaces.Services;
 using ScholarTrack.Application.Services;
 using ScholarTrack.Domain.Entities;
-using ScholarTrack.Domain.Exceptions;
+using ScholarTrack.Domain.Errors;
 
 namespace ScholarTrack.Tests.Services;
 
@@ -31,26 +31,28 @@ public class StudentServiceTests
 
         var request = new CreateStudentRequest("John", "Doe", "STU-2026-0001", "10th Grade");
 
-        var response = await _sut.RegisterStudentAsync(request, CancellationToken.None);
+        var result = await _sut.RegisterStudentAsync(request, CancellationToken.None);
 
-        Assert.Equal("John", response.FirstName);
-        Assert.Equal("STU-2026-0001", response.RollNumber);
+        Assert.True(result.IsSuccess);
+        Assert.Equal("John", result.Value.FirstName);
+        Assert.Equal("STU-2026-0001", result.Value.RollNumber);
         _studentRepository.Verify(r => r.AddAsync(
             It.Is<Student>(s => s.SchoolId == SchoolId && s.RollNumber == "STU-2026-0001"),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task RegisterStudentAsync_WhenRollNumberAlreadyExists_ThrowsDuplicateRollNumberExceptionAndDoesNotSave()
+    public async Task RegisterStudentAsync_WhenRollNumberAlreadyExists_ReturnsDuplicateRollNumberErrorAndDoesNotSave()
     {
         _studentRepository.Setup(r => r.ExistsByRollNumberAsync("STU-2026-0001", It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var request = new CreateStudentRequest("John", "Doe", "STU-2026-0001", "10th Grade");
 
-        await Assert.ThrowsAsync<DuplicateRollNumberException>(
-            () => _sut.RegisterStudentAsync(request, CancellationToken.None));
+        var result = await _sut.RegisterStudentAsync(request, CancellationToken.None);
 
+        Assert.True(result.IsFailure);
+        Assert.Equal(DomainErrorType.Conflict, result.Error.Type);
         _studentRepository.Verify(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 

@@ -2,7 +2,7 @@ using Moq;
 using ScholarTrack.Application.DTOs.Auth;
 using ScholarTrack.Application.Interfaces.Services;
 using ScholarTrack.Application.Services;
-using ScholarTrack.Domain.Exceptions;
+using ScholarTrack.Domain.Errors;
 
 namespace ScholarTrack.Tests.Services;
 
@@ -22,12 +22,13 @@ public class AuthServiceTests
         var expiry = DateTime.UtcNow.AddHours(1);
         _tokenService.Setup(t => t.GenerateToken("admin", "Admin")).Returns(("fake-jwt-token", expiry));
 
-        var response = await _sut.LoginAsync(new LoginRequest("admin", "Admin@123"), CancellationToken.None);
+        var result = await _sut.LoginAsync(new LoginRequest("admin", "Admin@123"), CancellationToken.None);
 
-        Assert.Equal("fake-jwt-token", response.Token);
-        Assert.Equal("admin", response.Username);
-        Assert.Equal("Admin", response.Role);
-        Assert.Equal(expiry, response.ExpiresAtUtc);
+        Assert.True(result.IsSuccess);
+        Assert.Equal("fake-jwt-token", result.Value.Token);
+        Assert.Equal("admin", result.Value.Username);
+        Assert.Equal("Admin", result.Value.Role);
+        Assert.Equal(expiry, result.Value.ExpiresAtUtc);
     }
 
     [Fact]
@@ -36,24 +37,28 @@ public class AuthServiceTests
         _tokenService.Setup(t => t.GenerateToken("teacher", "Teacher"))
             .Returns(("fake-jwt-token", DateTime.UtcNow.AddHours(1)));
 
-        var response = await _sut.LoginAsync(new LoginRequest("teacher", "Teacher@123"), CancellationToken.None);
+        var result = await _sut.LoginAsync(new LoginRequest("teacher", "Teacher@123"), CancellationToken.None);
 
-        Assert.Equal("Teacher", response.Role);
+        Assert.True(result.IsSuccess);
+        Assert.Equal("Teacher", result.Value.Role);
     }
 
     [Fact]
-    public async Task LoginAsync_WithWrongPassword_ThrowsInvalidCredentialsExceptionAndDoesNotIssueToken()
+    public async Task LoginAsync_WithWrongPassword_ReturnsInvalidCredentialsErrorAndDoesNotIssueToken()
     {
-        await Assert.ThrowsAsync<InvalidCredentialsException>(
-            () => _sut.LoginAsync(new LoginRequest("admin", "wrong-password"), CancellationToken.None));
+        var result = await _sut.LoginAsync(new LoginRequest("admin", "wrong-password"), CancellationToken.None);
 
+        Assert.True(result.IsFailure);
+        Assert.Equal(DomainErrorType.Unauthorized, result.Error.Type);
         _tokenService.Verify(t => t.GenerateToken(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
     [Fact]
-    public async Task LoginAsync_WithUnknownUsername_ThrowsInvalidCredentialsException()
+    public async Task LoginAsync_WithUnknownUsername_ReturnsInvalidCredentialsError()
     {
-        await Assert.ThrowsAsync<InvalidCredentialsException>(
-            () => _sut.LoginAsync(new LoginRequest("nonexistent", "whatever"), CancellationToken.None));
+        var result = await _sut.LoginAsync(new LoginRequest("nonexistent", "whatever"), CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(DomainErrorType.Unauthorized, result.Error.Type);
     }
 }

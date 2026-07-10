@@ -5,7 +5,7 @@ using ScholarTrack.Application.Interfaces.Services;
 using ScholarTrack.Application.Services;
 using ScholarTrack.Domain.Entities;
 using ScholarTrack.Domain.Enums;
-using ScholarTrack.Domain.Exceptions;
+using ScholarTrack.Domain.Errors;
 
 namespace ScholarTrack.Tests.Services;
 
@@ -38,21 +38,22 @@ public class AttendanceServiceTests
     };
 
     [Fact]
-    public async Task MarkAttendanceAsync_WhenStudentDoesNotExist_ThrowsRecordNotFoundExceptionAndDoesNotSave()
+    public async Task MarkAttendanceAsync_WhenStudentDoesNotExist_ReturnsStudentNotFoundErrorAndDoesNotSave()
     {
         _studentRepository.Setup(r => r.GetByIdAsync(StudentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Student?)null);
 
         var request = new MarkAttendanceRequest(StudentId, new DateOnly(2026, 7, 8), AttendanceStatus.Present, null);
 
-        await Assert.ThrowsAsync<RecordNotFoundException>(
-            () => _sut.MarkAttendanceAsync(request, CancellationToken.None));
+        var result = await _sut.MarkAttendanceAsync(request, CancellationToken.None);
 
+        Assert.True(result.IsFailure);
+        Assert.Equal(DomainErrorType.NotFound, result.Error.Type);
         _attendanceRepository.Verify(r => r.AddAsync(It.IsAny<AttendanceRecord>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
-    public async Task MarkAttendanceAsync_WhenRecordAlreadyExistsForSameStudentAndDate_ThrowsDuplicateAttendanceExceptionAndDoesNotSave()
+    public async Task MarkAttendanceAsync_WhenRecordAlreadyExistsForSameStudentAndDate_ReturnsDuplicateRecordErrorAndDoesNotSave()
     {
         var date = new DateOnly(2026, 7, 8);
         _studentRepository.Setup(r => r.GetByIdAsync(StudentId, It.IsAny<CancellationToken>()))
@@ -69,9 +70,10 @@ public class AttendanceServiceTests
 
         var request = new MarkAttendanceRequest(StudentId, date, AttendanceStatus.Absent, null);
 
-        await Assert.ThrowsAsync<DuplicateAttendanceException>(
-            () => _sut.MarkAttendanceAsync(request, CancellationToken.None));
+        var result = await _sut.MarkAttendanceAsync(request, CancellationToken.None);
 
+        Assert.True(result.IsFailure);
+        Assert.Equal(DomainErrorType.Conflict, result.Error.Type);
         _attendanceRepository.Verify(r => r.AddAsync(It.IsAny<AttendanceRecord>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -86,17 +88,18 @@ public class AttendanceServiceTests
 
         var request = new MarkAttendanceRequest(StudentId, date, AttendanceStatus.Present, "On time");
 
-        var response = await _sut.MarkAttendanceAsync(request, CancellationToken.None);
+        var result = await _sut.MarkAttendanceAsync(request, CancellationToken.None);
 
-        Assert.Equal(StudentId, response.StudentId);
-        Assert.Equal(AttendanceStatus.Present, response.Status);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(StudentId, result.Value.StudentId);
+        Assert.Equal(AttendanceStatus.Present, result.Value.Status);
         _attendanceRepository.Verify(r => r.AddAsync(
             It.Is<AttendanceRecord>(a => a.SchoolId == SchoolId && a.StudentId == StudentId && a.Status == AttendanceStatus.Present),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task UpdateAttendanceAsync_WhenRecordDoesNotExist_ThrowsRecordNotFoundException()
+    public async Task UpdateAttendanceAsync_WhenRecordDoesNotExist_ReturnsRecordNotFoundError()
     {
         var id = Guid.NewGuid();
         _attendanceRepository.Setup(r => r.GetByIdAsync(id, It.IsAny<CancellationToken>()))
@@ -104,8 +107,10 @@ public class AttendanceServiceTests
 
         var request = new UpdateAttendanceRequest(AttendanceStatus.Excused, "Doctor note");
 
-        await Assert.ThrowsAsync<RecordNotFoundException>(
-            () => _sut.UpdateAttendanceAsync(id, request, CancellationToken.None));
+        var result = await _sut.UpdateAttendanceAsync(id, request, CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(DomainErrorType.NotFound, result.Error.Type);
     }
 
     [Fact]
@@ -125,24 +130,27 @@ public class AttendanceServiceTests
 
         var request = new UpdateAttendanceRequest(AttendanceStatus.Excused, "Doctor note provided");
 
-        var response = await _sut.UpdateAttendanceAsync(id, request, CancellationToken.None);
+        var result = await _sut.UpdateAttendanceAsync(id, request, CancellationToken.None);
 
-        Assert.Equal(AttendanceStatus.Excused, response.Status);
-        Assert.Equal("Doctor note provided", response.Remarks);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(AttendanceStatus.Excused, result.Value.Status);
+        Assert.Equal("Doctor note provided", result.Value.Remarks);
         _attendanceRepository.Verify(r => r.UpdateAsync(
             It.Is<AttendanceRecord>(a => a.Status == AttendanceStatus.Excused && a.Remarks == "Doctor note provided"),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task GetStudentAttendanceHistoryAsync_WhenStudentDoesNotExist_ThrowsRecordNotFoundException()
+    public async Task GetStudentAttendanceHistoryAsync_WhenStudentDoesNotExist_ReturnsStudentNotFoundError()
     {
         _studentRepository.Setup(r => r.GetByIdAsync(StudentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Student?)null);
 
-        await Assert.ThrowsAsync<RecordNotFoundException>(
-            () => _sut.GetStudentAttendanceHistoryAsync(
-                StudentId, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31), CancellationToken.None));
+        var result = await _sut.GetStudentAttendanceHistoryAsync(
+            StudentId, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31), CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(DomainErrorType.NotFound, result.Error.Type);
     }
 
     [Fact]
@@ -163,7 +171,8 @@ public class AttendanceServiceTests
         var result = await _sut.GetStudentAttendanceHistoryAsync(
             StudentId, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31), CancellationToken.None);
 
-        Assert.Equal(2, result.Count);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Value.Count);
     }
 
     [Fact]

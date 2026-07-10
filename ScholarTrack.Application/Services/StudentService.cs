@@ -1,9 +1,10 @@
+using CSharpFunctionalExtensions;
 using ScholarTrack.Application.DTOs.Common;
 using ScholarTrack.Application.DTOs.Students;
 using ScholarTrack.Application.Interfaces.Repositories;
 using ScholarTrack.Application.Interfaces.Services;
 using ScholarTrack.Domain.Entities;
-using ScholarTrack.Domain.Exceptions;
+using ScholarTrack.Domain.Errors;
 
 namespace ScholarTrack.Application.Services;
 
@@ -18,27 +19,14 @@ public class StudentService : IStudentService
         _tenantService = tenantService;
     }
 
-    public async Task<StudentResponse> RegisterStudentAsync(CreateStudentRequest request, CancellationToken cancellationToken)
+    public async Task<Result<StudentResponse, DomainError>> RegisterStudentAsync(CreateStudentRequest request, CancellationToken cancellationToken)
     {
-        var rollNumberTaken = await _studentRepository.ExistsByRollNumberAsync(request.RollNumber, cancellationToken);
-        if (rollNumberTaken)
-        {
-            throw new DuplicateRollNumberException(request.RollNumber);
-        }
-
-        var student = new Student
-        {
-            Id = Guid.NewGuid(),
-            SchoolId = _tenantService.SchoolId,
-            FirstName = request.FirstName,
-            LastName = request.LastName,
-            RollNumber = request.RollNumber,
-            GradeLevel = request.GradeLevel
-        };
-
-        await _studentRepository.AddAsync(student, cancellationToken);
-
-        return ToResponse(student);
+        return await Result.Success<CreateStudentRequest, DomainError>(request)
+            .Ensure(async req => !await _studentRepository.ExistsByRollNumberAsync(req.RollNumber, cancellationToken),
+                DomainErrors.Student.DuplicateRollNumber(request.RollNumber))
+            .Map(req => CreateStudentEntity(req))
+            .Tap(async student => await _studentRepository.AddAsync(student, cancellationToken))
+            .Map(student => ToResponse(student));
     }
 
     public async Task<PagedResponse<StudentResponse>> GetAllStudentsAsync(PagedRequest request, CancellationToken cancellationToken)
@@ -47,6 +35,16 @@ public class StudentService : IStudentService
         return new PagedResponse<StudentResponse>(
             students.Items.Select(ToResponse).ToList(), students.PageNumber, students.PageSize, students.TotalCount);
     }
+
+    private Student CreateStudentEntity(CreateStudentRequest request) => new()
+    {
+        Id = Guid.NewGuid(),
+        SchoolId = _tenantService.SchoolId,
+        FirstName = request.FirstName,
+        LastName = request.LastName,
+        RollNumber = request.RollNumber,
+        GradeLevel = request.GradeLevel
+    };
 
     private static StudentResponse ToResponse(Student student) =>
         new(student.Id, student.FirstName, student.LastName, student.RollNumber, student.GradeLevel);

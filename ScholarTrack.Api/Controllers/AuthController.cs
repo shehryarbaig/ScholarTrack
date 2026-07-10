@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ScholarTrack.Api.Extensions;
 using ScholarTrack.Application.DTOs.Auth;
 using ScholarTrack.Application.Interfaces.Services;
 
@@ -22,7 +23,7 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken cancellationToken)
     {
-        var response = await _authService.LoginAsync(request, cancellationToken);
-        return Ok(response);
+        var result = await _authService.LoginAsync(request, cancellationToken);
+        return result.ToActionResult(HttpContext);
     }
 }

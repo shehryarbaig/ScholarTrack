@@ -1,8 +1,10 @@
+using CSharpFunctionalExtensions;
 using ScholarTrack.Application.DTOs.Auth;
+using ScholarTrack.Domain.Errors;
 
 namespace ScholarTrack.Application.Interfaces.Services;
 
 public interface IAuthService
 {
-    Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
+    Task<Result<LoginResponse, DomainError>> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
 }

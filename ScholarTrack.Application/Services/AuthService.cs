@@ -1,18 +1,20 @@
+using CSharpFunctionalExtensions;
 using ScholarTrack.Application.DTOs.Auth;
 using ScholarTrack.Application.Interfaces.Services;
-using ScholarTrack.Domain.Exceptions;
+using ScholarTrack.Domain.Errors;
 
 namespace ScholarTrack.Application.Services;
 
 public class AuthService : IAuthService
 {
     // Mock user store: the assignment asks for a "mock login endpoint," not real user
-    // management. A production system would replace this with a Users table, hashed
-    // passwords, and a real credential check — not a hardcoded list.
-    private static readonly (string Username, string Password, string Role)[] MockUsers =
+    // management. A production system would replace this with a Users table and a real
+    // credential check — not a hardcoded list. Passwords are still BCrypt-hashed rather
+    // than plaintext, since even a mock store shouldn't compare passwords in the clear.
+    private static readonly (string Username, string PasswordHash, string Role)[] MockUsers =
     [
-        ("admin", "Admin@123", "Admin"),
-        ("teacher", "Teacher@123", "Teacher")
+        ("admin", "$2a$11$hLKYsVaVq1fqULGI5.QWDesUSI8sfexYyGSeC1flDJ/s7Gwa1p7fO", "Admin"),
+        ("teacher", "$2a$11$EaFemrgTDtYWshY7D6QwG.doTvhxvFTbaJPHMBD.g8yI6j.uAznQ2", "Teacher")
     ];
 
     private readonly ITokenService _tokenService;
@@ -22,18 +24,19 @@ public class AuthService : IAuthService
         _tokenService = tokenService;
     }
 
-    public Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    public Task<Result<LoginResponse, DomainError>> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
-        var user = Array.Find(MockUsers, u =>
-            u.Username == request.Username && u.Password == request.Password);
+        var user = Array.Find(MockUsers, u => u.Username == request.Username);
 
-        if (user == default)
-        {
-            throw new InvalidCredentialsException();
-        }
+        var result = Result.Success<LoginRequest, DomainError>(request)
+            .Ensure(_ => user != default && BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash),
+                DomainErrors.Auth.InvalidCredentials())
+            .Map(_ =>
+            {
+                var (token, expiresAtUtc) = _tokenService.GenerateToken(user.Username, user.Role);
+                return new LoginResponse(token, expiresAtUtc, user.Username, user.Role);
+            });
 
-        var (token, expiresAtUtc) = _tokenService.GenerateToken(user.Username, user.Role);
-
-        return Task.FromResult(new LoginResponse(token, expiresAtUtc, user.Username, user.Role));
+        return Task.FromResult(result);
     }
 }
